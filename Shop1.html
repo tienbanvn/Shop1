@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Shop Demo</title>
+</head>
+<body>
+
+<h2>LOGIN</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Đăng nhập</button>
+
+<hr>
+
+<div id="adminPanel" style="display:none;">
+  <h2>ADMIN PANEL</h2>
+
+  <select id="userSelect"></select><br><br>
+  <input type="number" id="amount" placeholder="Số tiền"><br><br>
+
+  <button onclick="addMoney()">Cộng tiền</button>
+  <button onclick="subMoney()">Trừ tiền</button>
+</div>
+
+<hr>
+
+<div id="shopPanel" style="display:none;">
+  <h2>SHOP</h2>
+  <p id="money"></p>
+</div>
+
+<script>
+// tạo dữ liệu ban đầu
+if (!localStorage.getItem("users")) {
+  const users = [
+    { username: "admin", password: "admin123", role: "admin", balance: 0 },
+    { username: "user1", password: "123", role: "user", balance: 1000 }
+  ];
+  localStorage.setItem("users", JSON.stringify(users));
+}
+
+function login() {
+  const u = document.getElementById("user").value;
+  const p = document.getElementById("pass").value;
+
+  const users = JSON.parse(localStorage.getItem("users"));
+  const found = users.find(x => x.username === u && x.password === p);
+
+  if (!found) return alert("Sai tài khoản");
+
+  localStorage.setItem("currentUser", JSON.stringify(found));
+
+  if (found.role === "admin") {
+    loadAdmin();
+  } else {
+    loadUser();
+  }
+}
+
+// ADMIN
+function loadAdmin() {
+  document.getElementById("adminPanel").style.display = "block";
+  document.getElementById("shopPanel").style.display = "none";
+
+  const users = JSON.parse(localStorage.getItem("users"));
+  const select = document.getElementById("userSelect");
+  select.innerHTML = "";
+
+  users.forEach(u => {
+    if (u.role !== "admin") {
+      const opt = document.createElement("option");
+      opt.value = u.username;
+      opt.innerText = u.username + " (" + u.balance + ")";
+      select.appendChild(opt);
+    }
+  });
+}
+
+function addMoney() {
+  updateBalance(1);
+}
+
+function subMoney() {
+  updateBalance(-1);
+}
+
+function updateBalance(type) {
+  let users = JSON.parse(localStorage.getItem("users"));
+  const username = document.getElementById("userSelect").value;
+  const amount = parseInt(document.getElementById("amount").value);
+
+  const user = users.find(u => u.username === username);
+
+  user.balance += type * amount;
+  if (user.balance < 0) user.balance = 0;
+
+  localStorage.setItem("users", JSON.stringify(users));
+
+  alert("Đã cập nhật");
+  loadAdmin();
+}
+
+// USER
+function loadUser() {
+  document.getElementById("adminPanel").style.display = "none";
+  document.getElementById("shopPanel").style.display = "block";
+
+  const current = JSON.parse(localStorage.getItem("currentUser"));
+  const users = JSON.parse(localStorage.getItem("users"));
+
+  const user = users.find(u => u.username === current.username);
+
+  document.getElementById("money").innerText = "Số dư: " + user.balance;
+}
+</script>
+
+</body>
+</html>
